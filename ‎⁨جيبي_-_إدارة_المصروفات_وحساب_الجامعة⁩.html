@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جيبي | إدارة المصروفات وحساب الجامعة</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        tajawal: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        emeraldCustom: '#10b981',
+                        indigoCustom: '#4f46e5',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md sticky top-0 z-30 border-b border-slate-200 dark:border-slate-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-wallet text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-xl leading-none text-slate-900 dark:text-white">جيبي</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">إدارة المصروفات وحساب الجامعة</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Export JSON -->
+                <button onclick="exportData()" title="تصدير نسخة احتياطية (JSON)" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-colors">
+                    <i class="fa-solid fa-download"></i>
+                </button>
+                <!-- Reset Data -->
+                <button onclick="openResetModal()" title="إعادة ضبط البيانات" class="p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/30 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 transition-colors">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+                <!-- Dark Mode Toggle -->
+                <button id="themeToggle" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-600 dark:text-amber-400 transition-colors">
+                    <i class="fa-solid fa-moon dark:hidden"></i>
+                    <i class="fa-solid fa-sun hidden dark:inline"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-grow w-full space-y-6">
+
+        <!-- 1. Summary Cards (Dashboard) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Available Balance -->
+            <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-5 text-white shadow-lg shadow-emerald-600/20 relative overflow-hidden">
+                <div class="absolute -left-4 -bottom-4 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
+                <div class="flex justify-between items-start mb-3">
+                    <span class="text-emerald-100 text-sm font-medium">الرصيد المتاح حالياً</span>
+                    <div class="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center">
+                        <i class="fa-solid fa-coins"></i>
+                    </div>
+                </div>
+                <div class="text-3xl font-extrabold tracking-tight" id="statBalance">0.00 <span class="text-base font-medium">د.أ</span></div>
+                <p class="text-xs text-emerald-100/90 mt-2">الدخل - إجمالي المصروفات والخصومات</p>
+            </div>
+
+            <!-- Total Income -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+                <div class="flex justify-between items-start mb-3">
+                    <span class="text-slate-500 dark:text-slate-400 text-sm font-medium">إجمالي الدخل</span>
+                    <div class="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                    </div>
+                </div>
+                <div class="text-2xl font-bold text-slate-900 dark:text-white" id="statIncome">0.00 <span class="text-sm font-medium text-slate-500">د.أ</span></div>
+                <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-2 flex items-center gap-1">
+                    <i class="fa-solid fa-circle-check"></i> رواتب وإيرادات مسجلة
+                </p>
+            </div>
+
+            <!-- Total Expenses -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+                <div class="flex justify-between items-start mb-3">
+                    <span class="text-slate-500 dark:text-slate-400 text-sm font-medium">إجمالي المصروفات</span>
+                    <div class="w-9 h-9 rounded-lg bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-trend-down"></i>
+                    </div>
+                </div>
+                <div class="text-2xl font-bold text-slate-900 dark:text-white" id="statExpenses">0.00 <span class="text-sm font-medium text-slate-500">د.أ</span></div>
+                <p class="text-xs text-rose-500 dark:text-rose-400 mt-2 flex items-center gap-1">
+                    <i class="fa-solid fa-receipt"></i> شاملة الخصومات المربوطة
+                </p>
+            </div>
+
+            <!-- Remaining University Debt (Dad) -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-indigo-200 dark:border-indigo-800/60 shadow-sm">
+                <div class="flex justify-between items-start mb-3">
+                    <span class="text-indigo-600 dark:text-indigo-400 text-sm font-bold">المتبقي للوالد (الجامعة)</span>
+                    <div class="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                </div>
+                <div class="text-2xl font-bold text-indigo-700 dark:text-indigo-300" id="statUniRemaining">0.00 <span class="text-sm font-medium">د.أ</span></div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-2" id="statUniProgressText">تم سداد 0% من المبلغ الكلي</p>
+            </div>
+        </section>
+
+        <!-- 2. University Expenses (Dad's Account) Section -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl border border-indigo-100 dark:border-slate-700 shadow-sm overflow-hidden">
+            <div class="bg-gradient-to-l from-indigo-600 to-purple-700 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
+                        <i class="fa-solid fa-building-columns text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-lg">مصاريف الجامعة (حساب الوالد)</h2>
+                        <p class="text-xs text-indigo-100">تتبع المبلغ الذي دفعه الوالد والخصومات الأسبوعية من راتبك</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openSetUniTotalModal()" class="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-pen-to-square"></i> تعديل المبلغ الكلي
+                    </button>
+                    <button onclick="openWeeklyDeductionModal()" class="px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-bold shadow-sm transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-minus-circle"></i> خصم دفعة أسبوعية
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <!-- Progress Bar & Stats -->
+                <div class="space-y-2">
+                    <div class="flex flex-wrap justify-between items-end gap-2 text-sm">
+                        <div>
+                            <span class="text-slate-500 dark:text-slate-400">إجمالي ما دفعه الوالد:</span>
+                            <span class="font-bold text-slate-900 dark:text-white mr-1" id="uniTotalDisplay">0.00 د.أ</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 dark:text-slate-400">تم خصمه / سداده:</span>
+                            <span class="font-bold text-emerald-600 dark:text-emerald-400 mr-1" id="uniPaidDisplay">0.00 د.أ</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 dark:text-slate-400">المتبقي عليك:</span>
+                            <span class="font-bold text-indigo-600 dark:text-indigo-400 mr-1" id="uniRemainingDisplay">0.00 د.أ</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-4 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden p-0.5">
+                        <div id="uniProgressBar" class="h-full bg-gradient-to-l from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="text-left text-xs font-bold text-indigo-600 dark:text-indigo-400" id="uniPercentDisplay">0% مسدد</div>
+                </div>
+
+                <!-- Weekly Deductions History -->
+                <div>
+                    <h3 class="text-sm font-bold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-indigo-500"></i> سجل الخصومات الأسبوعية للوالد
+                    </h3>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                        <table class="w-full text-sm text-right">
+                            <thead class="bg-slate-50 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 text-xs">
+                                <tr>
+                                    <th class="px-4 py-3 font-medium">التاريخ</th>
+                                    <th class="px-4 py-3 font-medium">الملاحظة / الوصف</th>
+                                    <th class="px-4 py-3 font-medium">مبلغ الخصم</th>
+                                    <th class="px-4 py-3 font-medium">مربوط بالمصروفات؟</th>
+                                    <th class="px-4 py-3 font-medium text-center">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="uniDeductionsList" class="divide-y divide-slate-100 dark:divide-slate-700">
+                                <!-- Filled by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Grid: Add Transaction Form + Chart + History -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column (in RTL): Add Transaction & Chart -->
+            <div class="space-y-6 lg:col-span-1">
+                <!-- Add Transaction Form -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <h2 class="font-bold text-lg text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-plus text-emerald-500"></i> إضافة عملية جديدة
+                    </h2>
+                    <form id="transactionForm" onsubmit="handleAddTransaction(event)" class="space-y-4">
+                        <!-- Type Toggle -->
+                        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-700 rounded-xl">
+                            <button type="button" id="btnTypeExpense" onclick="setTxType('expense')" class="py-2 rounded-lg text-sm font-bold bg-white dark:bg-slate-800 text-rose-600 shadow-sm transition-all">
+                                <i class="fa-solid fa-minus ml-1"></i> مصروف
+                            </button>
+                            <button type="button" id="btnTypeIncome" onclick="setTxType('income')" class="py-2 rounded-lg text-sm font-bold text-slate-500 dark:text-slate-300 hover:text-emerald-600 transition-all">
+                                <i class="fa-solid fa-plus ml-1"></i> دخل / راتب
+                            </button>
+                        </div>
+                        <input type="hidden" id="txType" value="expense">
+
+                        <!-- Amount -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">المبلغ (دينار أردني د.أ)</label>
+                            <div class="relative">
+                                <input type="number" id="txAmount" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold text-lg">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">د.أ</span>
+                            </div>
+                        </div>
+
+                        <!-- Category -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">التصنيف</label>
+                            <select id="txCategory" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                                <!-- Options updated by JS based on type -->
+                            </select>
+                        </div>
+
+                        <!-- Date -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">التاريخ</label>
+                            <input type="date" id="txDate" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                        </div>
+
+                        <!-- Note -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">الوصف / الملاحظة</label>
+                            <input type="text" id="txNote" placeholder="مثال: غداء، مواصلات الجامعة..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                        </div>
+
+                        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-check"></i> حفظ العملية
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Expenses Doughnut Chart -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <h2 class="font-bold text-lg text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-indigo-500"></i> توزيع المصروفات
+                    </h2>
+                    <div class="relative h-64 flex items-center justify-center">
+                        <canvas id="expensesChart"></canvas>
+                        <div id="emptyChartMsg" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-sm">
+                            <i class="fa-solid fa-chart-simple text-3xl mb-2 opacity-50"></i>
+                            لا توجد مصروفات لعرضها بعد
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column (in RTL): Transactions History -->
+            <div class="lg:col-span-2">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col h-full">
+                    <div class="p-6 border-b border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4">
+                        <h2 class="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-list-ul text-emerald-500"></i> سجل المعاملات اليومية
+                        </h2>
+                        
+                        <!-- Filter Buttons -->
+                        <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-700/70 p-1 rounded-xl text-xs font-medium">
+                            <button onclick="setFilter('all')" id="filterAll" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">الكل</button>
+                            <button onclick="setFilter('income')" id="filterIncome" class="px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-300 hover:text-emerald-600">الدخل</button>
+                            <button onclick="setFilter('expense')" id="filterExpense" class="px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-300 hover:text-rose-600">المصروفات</button>
+                            <button onclick="setFilter('uni')" id="filterUni" class="px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-300 hover:text-indigo-600">خصومات الجامعة</button>
+                        </div>
+                    </div>
+
+                    <!-- Search bar -->
+                    <div class="px-6 py-3 bg-slate-50/50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="searchInput" oninput="renderAll()" placeholder="ابحث في الوصف أو التصنيف..." class="w-full pr-9 pl-4 py-2 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Transactions List -->
+                    <div class="p-4 sm:p-6 flex-grow overflow-y-auto max-h-[600px] space-y-3" id="transactionsList">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto py-4 text-center text-xs text-slate-400 border-t border-slate-200 dark:border-slate-800">
+        تم الحفظ تلقائياً في المتصفح (localStorage) • تطبيق جيبي الشخصي لإدارة المصروفات بالدينار الأردني
+    </footer>
+
+    <!-- Modal 1: Set / Edit University Total -->
+    <div id="setUniTotalModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-2">تحديد إجمالي مصاريف الجامعة</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">أدخل إجمالي المبلغ الذي دفعه الوالد لمصاريف الجامعة.</p>
+            <form onsubmit="handleSaveUniTotal(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">المبلغ الإجمالي (د.أ)</label>
+                    <input type="number" id="inputUniTotal" step="0.01" min="0" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-lg">
+                </div>
+                <div class="flex gap-2 justify-end pt-2">
+                    <button type="button" onclick="closeModal('setUniTotalModal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-medium">إلغاء</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">حفظ المبلغ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Weekly Deduction -->
+    <div id="weeklyDeductionModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-minus-circle text-indigo-500"></i> خصم دفعة أسبوعية للوالد
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">سيتم خصم هذا المبلغ من رصيد الجامعة المتبقي للوالد.</p>
+            <form onsubmit="handleAddWeeklyDeduction(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">مبلغ الخصم الأسبوعي (د.أ)</label>
+                    <input type="number" id="inputDeductionAmount" step="0.01" min="0.01" required placeholder="مثال: 25" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-lg">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">التاريخ</label>
+                    <input type="date" id="inputDeductionDate" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ملاحظة</label>
+                    <input type="text" id="inputDeductionNote" value="خصم أسبوعي من الراتب" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+                <!-- Option to link with main balance -->
+                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800/50 cursor-pointer">
+                    <input type="checkbox" id="linkToMainExpenses" checked class="mt-1 rounded text-indigo-600 focus:ring-indigo-500">
+                    <span class="text-xs text-slate-700 dark:text-slate-300">
+                        <strong class="block text-indigo-700 dark:text-indigo-300">تسجيلها كمصروف في رصيدي المتاح</strong>
+                        يُضاف تلقائياً لسجل المعاملات اليومية تحت تصنيف "خصم جامعة / الوالد" ليُخصم من راتبك.
+                    </span>
+                </label>
+                <div class="flex gap-2 justify-end pt-2">
+                    <button type="button" onclick="closeModal('weeklyDeductionModal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-medium">إلغاء</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">تأكيد الخصم</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 3: Reset Confirmation -->
+    <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-2">إعادة ضبط كافة البيانات؟</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">سيتم مسح جميع المعاملات وسجل الجامعة والبدء من الصفر. لا يمكن التراجع عن هذا الإجراء.</p>
+            <div class="flex gap-2 justify-center">
+                <button onclick="closeModal('resetModal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-medium">إلغاء</button>
+                <button onclick="confirmResetData()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">نعم، امسح الكل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold shadow-xl flex items-center gap-2 transition-all">
+        <i class="fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toastMsg">تم الحفظ بنجاح</span>
+    </div>
+
+    <script>
+        // Categories Definition
+        const CATEGORIES = {
+            expense: [
+                { id: 'food', name: 'أكل ومشروبات', icon: 'fa-utensils', color: '#f97316' },
+                { id: 'transport', name: 'مواصلات', icon: 'fa-bus', color: '#3b82f6' },
+                { id: 'uni', name: 'جامعة ودراسة', icon: 'fa-book', color: '#8b5cf6' },
+                { id: 'entertainment', name: 'ترفيه وألعاب', icon: 'fa-gamepad', color: '#ec4899' },
+                { id: 'shopping', name: 'تسوق ومستلزمات', icon: 'fa-bag-shopping', color: '#eab308' },
+                { id: 'uni_deduction', name: 'خصم جامعة / الوالد', icon: 'fa-graduation-cap', color: '#4f46e5' },
+                { id: 'other', name: 'أخرى', icon: 'fa-ellipsis', color: '#64748b' }
+            ],
+            income: [
+                { id: 'salary', name: 'راتب', icon: 'fa-money-bill-wave', color: '#10b981' },
+                { id: 'freelance', name: 'عمل حر / إضافي', icon: 'fa-laptop-code', color: '#06b6d4' },
+                { id: 'allowance', name: 'مصروف شخصي', icon: 'fa-wallet', color: '#14b8a6' },
+                { id: 'other_income', name: 'دخل آخر', icon: 'fa-plus-circle', color: '#84cc16' }
+            ]
+        };
+
+        // App State
+        let state = {
+            transactions: [],
+            uniTotal: 0,
+            uniDeductions: [],
+            theme: 'light'
+        };
+
+        let currentFilter = 'all';
+        let expensesChartInstance = null;
+
+        // Initialize on Load
+        window.onload = function() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('txDate').value = today;
+            document.getElementById('inputDeductionDate').value = today;
+
+            loadData();
+            applyTheme();
+            setTxType('expense');
+            renderAll();
+        };
+
+        // Load data from localStorage or seed default demo data
+        function loadData() {
+            const saved = localStorage.getItem('jaibi_app_data_v1');
+            if (saved) {
+                try {
+                    state = JSON.parse(saved);
+                } catch (e) {
+                    console.error('Error parsing saved data', e);
+                    seedDemoData();
+                }
+            } else {
+                seedDemoData();
+            }
+        }
+
+        function seedDemoData() {
+            const today = new Date().toISOString().split('T')[0];
+            state = {
+                theme: 'light',
+                uniTotal: 450,
+                uniDeductions: [
+                    {
+                        id: 'ded_demo_1',
+                        amount: 30,
+                        date: today,
+                        note: 'خصم أسبوعي من الراتب (تجريبي)',
+                        linkedTxId: 'tx_demo_3'
+                    }
+                ],
+                transactions: [
+                    { id: 'tx_demo_1', type: 'income', amount: 300, category: 'salary', date: today, note: 'الراتب الشهري (تجريبي)' },
+                    { id: 'tx_demo_2', type: 'expense', amount: 15.5, category: 'food', date: today, note: 'غداء وقهوة' },
+                    { id: 'tx_demo_3', type: 'expense', amount: 30, category: 'uni_deduction', date: today, note: 'خصم أسبوعي للوالد - مصاريف الجامعة' },
+                    { id: 'tx_demo_4', type: 'expense', amount: 12, category: 'transport', date: today, note: 'مواصلات للأسبوع' }
+                ]
+            };
+            saveData();
+        }
+
+        function saveData() {
+            localStorage.setItem('jaibi_app_data_v1', JSON.stringify(state));
+        }
+
+        // Theme Management
+        function toggleTheme() {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            applyTheme();
+            saveData();
+            renderChart(); // update chart text colors
+        }
+
+        function applyTheme() {
+            if (state.theme === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        // Transaction Type Toggle in Form
+        function setTxType(type) {
+            document.getElementById('txType').value = type;
+            const btnExp = document.getElementById('btnTypeExpense');
+            const btnInc = document.getElementById('btnTypeIncome');
+            const catSelect = document.getElementById('txCategory');
+
+            if (type === 'expense') {
+                btnExp.className = 'py-2 rounded-lg text-sm font-bold bg-white dark:bg-slate-800 text-rose-600 shadow-sm transition-all';
+                btnInc.className = 'py-2 rounded-lg text-sm font-bold text-slate-500 dark:text-slate-300 hover:text-emerald-600 transition-all';
+            } else {
+                btnInc.className = 'py-2 rounded-lg text-sm font-bold bg-white dark:bg-slate-800 text-emerald-600 shadow-sm transition-all';
+                btnExp.className = 'py-2 rounded-lg text-sm font-bold text-slate-500 dark:text-slate-300 hover:text-rose-600 transition-all';
+            }
+
+            // Populate categories
+            catSelect.innerHTML = '';
+            CATEGORIES[type].forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat.id;
+                opt.textContent = cat.name;
+                catSelect.appendChild(opt);
+            });
+        }
+
+        // Add Transaction Handler
+        function handleAddTransaction(e) {
+            e.preventDefault();
+            const type = document.getElementById('txType').value;
+            const amount = parseFloat(document.getElementById('txAmount').value);
+            const category = document.getElementById('txCategory').value;
+            const date = document.getElementById('txDate').value;
+            const note = document.getElementById('txNote').value.trim() || getCategoryInfo(type, category).name;
+
+            if (isNaN(amount) || amount <= 0) return;
+
+            const newTx = {
+                id: 'tx_' + Date.now(),
+                type,
+                amount,
+                category,
+                date,
+                note
+            };
+
+            state.transactions.unshift(newTx);
+            saveData();
+            renderAll();
+
+            // Reset inputs
+            document.getElementById('txAmount').value = '';
+            document.getElementById('txNote').value = '';
+            showToast('تمت إضافة العملية بنجاح');
+        }
+
+        // Delete Transaction
+        function deleteTransaction(id) {
+            state.transactions = state.transactions.filter(t => t.id !== id);
+            // If it was linked to a uni deduction, unlink it
+            state.uniDeductions.forEach(d => {
+                if (d.linkedTxId === id) d.linkedTxId = null;
+            });
+            saveData();
+            renderAll();
+            showToast('تم حذف العملية');
+        }
+
+        // University Total Modal Handlers
+        function openSetUniTotalModal() {
+            document.getElementById('inputUniTotal').value = state.uniTotal || '';
+            document.getElementById('setUniTotalModal').classList.remove('hidden');
+        }
+
+        function handleSaveUniTotal(e) {
+            e.preventDefault();
+            const total = parseFloat(document.getElementById('inputUniTotal').value);
+            if (!isNaN(total) && total >= 0) {
+                state.uniTotal = total;
+                saveData();
+                renderAll();
+                closeModal('setUniTotalModal');
+                showToast('تم تحديث إجمالي مصاريف الجامعة');
+            }
+        }
+
+        // Weekly Deduction Modal Handlers
+        function openWeeklyDeductionModal() {
+            document.getElementById('inputDeductionAmount').value = '';
+            document.getElementById('weeklyDeductionModal').classList.remove('hidden');
+        }
+
+        function handleAddWeeklyDeduction(e) {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('inputDeductionAmount').value);
+            const date = document.getElementById('inputDeductionDate').value;
+            const note = document.getElementById('inputDeductionNote').value.trim() || 'خصم أسبوعي للوالد';
+            const linkToExpenses = document.getElementById('linkToMainExpenses').checked;
+
+            if (isNaN(amount) || amount <= 0) return;
+
+            let linkedTxId = null;
+            if (linkToExpenses) {
+                linkedTxId = 'tx_' + Date.now();
+                state.transactions.unshift({
+                    id: linkedTxId,
+                    type: 'expense',
+                    amount,
+                    category: 'uni_deduction',
+                    date,
+                    note: `${note} (حساب الجامعة)`
+                });
+            }
+
+            state.uniDeductions.unshift({
+                id: 'ded_' + Date.now(),
+                amount,
+                date,
+                note,
+                linkedTxId
+            });
+
+            saveData();
+            renderAll();
+            closeModal('weeklyDeductionModal');
+            showToast('تم تسجيل الخصم الأسبوعي بنجاح');
+        }
+
+        function deleteUniDeduction(id) {
+            const ded = state.uniDeductions.find(d => d.id === id);
+            if (ded && ded.linkedTxId) {
+                // Remove linked transaction from main balance too
+                state.transactions = state.transactions.filter(t => t.id !== ded.linkedTxId);
+            }
+            state.uniDeductions = state.uniDeductions.filter(d => d.id !== id);
+            saveData();
+            renderAll();
+            showToast('تم حذف دفعة الخصم');
+        }
+
+        // Filters
+        function setFilter(filter) {
+            currentFilter = filter;
+            const btns = ['All', 'Income', 'Expense', 'Uni'];
+            btns.forEach(b => {
+                const el = document.getElementById('filter' + b);
+                if (b.toLowerCase() === filter) {
+                    el.className = 'px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold';
+                } else {
+                    el.className = 'px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white';
+                }
+            });
+            renderTransactionsList();
+        }
+
+        // Reset & Export
+        function openResetModal() {
+            document.getElementById('resetModal').classList.remove('hidden');
+        }
+
+        function confirmResetData() {
+            state.transactions = [];
+            state.uniTotal = 0;
+            state.uniDeductions = [];
+            saveData();
+            renderAll();
+            closeModal('resetModal');
+            showToast('تم مسح كافة البيانات');
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", `jaibi_backup_${new Date().toISOString().split('T')[0]}.json`);
+            dlAnchorElem.click();
+            showToast('تم تصدير النسخة الاحتياطية');
+        }
+
+        // Helpers
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function getCategoryInfo(type, catId) {
+            const list = CATEGORIES[type] || [];
+            return list.find(c => c.id === catId) || { name: 'أخرى', icon: 'fa-circle', color: '#64748b' };
+        }
+
+        function formatJOD(num) {
+            return Number(num || 0).toFixed(2);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Master Render
+        function renderAll() {
+            renderStats();
+            renderUniSection();
+            renderTransactionsList();
+            renderChart();
+        }
+
+        function renderStats() {
+            const totalIncome = state.transactions
+                .filter(t => t.type === 'income')
+                .reduce((sum, t) => sum + Number(t.amount), 0);
+
+            const totalExpenses = state.transactions
+                .filter(t => t.type === 'expense')
+                .reduce((sum, t) => sum + Number(t.amount), 0);
+
+            const balance = totalIncome - totalExpenses;
+
+            const uniPaid = state.uniDeductions.reduce((sum, d) => sum + Number(d.amount), 0);
+            const uniRemaining = Math.max(0, state.uniTotal - uniPaid);
+            const uniPercent = state.uniTotal > 0 ? Math.min(100, Math.round((uniPaid / state.uniTotal) * 100)) : 0;
+
+            document.getElementById('statBalance').innerHTML = `${formatJOD(balance)} <span class="text-base font-medium">د.أ</span>`;
+            document.getElementById('statIncome').innerHTML = `${formatJOD(totalIncome)} <span class="text-sm font-medium text-slate-500">د.أ</span>`;
+            document.getElementById('statExpenses').innerHTML = `${formatJOD(totalExpenses)} <span class="text-sm font-medium text-slate-500">د.أ</span>`;
+            document.getElementById('statUniRemaining').innerHTML = `${formatJOD(uniRemaining)} <span class="text-sm font-medium">د.أ</span>`;
+            document.getElementById('statUniProgressText').textContent = `تم سداد ${uniPercent}% من المبلغ الكلي`;
+        }
+
+        function renderUniSection() {
+            const uniPaid = state.uniDeductions.reduce((sum, d) => sum + Number(d.amount), 0);
+            const uniRemaining = Math.max(0, state.uniTotal - uniPaid);
+            const uniPercent = state.uniTotal > 0 ? Math.min(100, Math.round((uniPaid / state.uniTotal) * 100)) : 0;
+
+            document.getElementById('uniTotalDisplay').textContent = `${formatJOD(state.uniTotal)} د.أ`;
+            document.getElementById('uniPaidDisplay').textContent = `${formatJOD(uniPaid)} د.أ`;
+            document.getElementById('uniRemainingDisplay').textContent = `${formatJOD(uniRemaining)} د.أ`;
+            document.getElementById('uniProgressBar').style.width = `${uniPercent}%`;
+            document.getElementById('uniPercentDisplay').textContent = `${uniPercent}% مسدد`;
+
+            const tbody = document.getElementById('uniDeductionsList');
+            tbody.innerHTML = '';
+
+            if (state.uniDeductions.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400 text-xs">لم يتم تسجيل أي خصومات أسبوعية للوالد بعد</td></tr>`;
+                return;
+            }
+
+            state.uniDeductions.forEach(d => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors';
+                tr.innerHTML = `
+                    <td class="px-4 py-3 text-slate-600 dark:text-slate-300 font-medium">${d.date}</td>
+                    <td class="px-4 py-3 text-slate-800 dark:text-slate-200">${d.note}</td>
+                    <td class="px-4 py-3 font-bold text-indigo-600 dark:text-indigo-400">${formatJOD(d.amount)} د.أ</td>
+                    <td class="px-4 py-3">
+                        ${d.linkedTxId 
+                            ? '<span class="px-2 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold">نعم</span>'
+                            : '<span class="px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 text-[11px]">لا</span>'}
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <button onclick="deleteUniDeduction('${d.id}')" title="حذف الدفعة" class="text-rose-500 hover:text-rose-700 p-1">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderTransactionsList() {
+            const container = document.getElementById('transactionsList');
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            let filtered = state.transactions.filter(t => {
+                if (currentFilter === 'income' && t.type !== 'income') return false;
+                if (currentFilter === 'expense' && t.type !== 'expense') return false;
+                if (currentFilter === 'uni' && t.category !== 'uni_deduction') return false;
+
+                if (query) {
+                    const catName = getCategoryInfo(t.type, t.category).name.toLowerCase();
+                    return t.note.toLowerCase().includes(query) || catName.includes(query);
+                }
+                return true;
+            });
+
+            container.innerHTML = '';
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-12 text-slate-400">
+                        <i class="fa-solid fa-receipt text-4xl mb-3 opacity-30"></i>
+                        <p class="text-sm">لا توجد معاملات مطابقة للعرض</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(t => {
+                const cat = getCategoryInfo(t.type, t.category);
+                const isInc = t.type === 'income';
+                const card = document.createElement('div');
+                card.className = 'flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-100 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 transition-all';
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0" style="background-color: ${cat.color}">
+                            <i class="fa-solid ${cat.icon}"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-800 dark:text-white text-sm">${t.note}</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-0.5">
+                                <span>${cat.name}</span>
+                                <span>•</span>
+                                <span>${t.date}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="text-left">
+                            <div class="font-extrabold text-sm ${isInc ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}" dir="ltr">
+                                ${isInc ? '+' : '-'}${formatJOD(t.amount)} د.أ
+                            </div>
+                        </div>
+                        <button onclick="deleteTransaction('${t.id}')" title="حذف العملية" class="text-slate-400 hover:text-rose-500 p-2 rounded-lg transition-colors">
+                            <i class="fa-solid fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('expensesChart').getContext('2d');
+            const emptyMsg = document.getElementById('emptyChartMsg');
+
+            const totals = {};
+            state.transactions
+                .filter(t => t.type === 'expense')
+                .forEach(t => {
+                    totals[t.category] = (totals[t.category] || 0) + Number(t.amount);
+                });
+
+            const labels = [];
+            const data = [];
+            const bgColors = [];
+
+            Object.keys(totals).forEach(catId => {
+                const info = getCategoryInfo('expense', catId);
+                labels.push(info.name);
+                data.push(totals[catId]);
+                bgColors.push(info.color);
+            });
+
+            if (expensesChartInstance) {
+                expensesChartInstance.destroy();
+            }
+
+            if (data.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                return;
+            } else {
+                emptyMsg.classList.add('hidden');
+            }
+
+            const isDark = state.theme === 'dark';
+
+            expensesChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: bgColors,
+                        borderWidth: 2,
+                        borderColor: isDark ? '#1e293b' : '#ffffff',
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: 'Tajawal', size: 12 },
+                                color: isDark ? '#cbd5e1' : '#334155',
+                                padding: 14,
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            bodyFont: { family: 'Tajawal' },
+                            titleFont: { family: 'Tajawal' },
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.label}: ${Number(context.raw).toFixed(2)} د.أ`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
